@@ -8,7 +8,7 @@
 # which exists in a stock JDK or in GraalVM CE. Both the JDK and Binaryen are pinned and checksum
 # verified so a clean clone reproduces the same toolchain.
 # ------------------------------------------------------------------------------------------------
-FROM debian:bookworm-slim AS build
+FROM debian:trixie-slim AS build
 
 ARG GRAALVM_URL=https://download.oracle.com/graalvm/25/archive/graalvm-jdk-25.0.4_linux-x64_bin.tar.gz
 ARG GRAALVM_SHA256=76007c309f821aaf435bce63162ea0395587fc77350801c81643fe7feea37276
