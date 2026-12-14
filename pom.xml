@@ -26,7 +26,7 @@
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <java.version>25</java.version>
     <jspecify.version>1.0.1</jspecify.version>
-    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     <!--
       Kept as a property because spring-boot-maven-plugin's process-aot goal reads it when it
       compiles the generated AOT sources. The maven-compiler-plugin configuration below overrides
@@ -38,7 +38,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring-javaformat-maven-plugin.version>0.0.48</spring-javaformat-maven-plugin.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <taikai.version>3.0.1</taikai.version>
+    <taikai.version>3.1.0</taikai.version>
   </properties>
 
   <dependencyManagement>
