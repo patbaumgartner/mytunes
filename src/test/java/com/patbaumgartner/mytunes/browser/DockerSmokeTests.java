@@ -97,21 +97,30 @@ class DockerSmokeTests {
 	@Test
 	void servesTheWasmModulePrecompressedToClientsThatAcceptGzip() throws IOException, InterruptedException {
 		// Given
-		HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl() + "/mytunes.js.wasm"))
+		HttpRequest compressed = HttpRequest.newBuilder(URI.create(baseUrl() + "/mytunes.js.wasm"))
 			.header("Accept-Encoding", "gzip")
 			.timeout(Duration.ofSeconds(30))
 			.build();
+		HttpRequest raw = HttpRequest.newBuilder(URI.create(baseUrl() + "/mytunes.js.wasm"))
+			.header("Accept-Encoding", "identity")
+			.timeout(Duration.ofSeconds(60))
+			.build();
 
 		// When
-		HttpResponse<Void> response = this.client.send(request, HttpResponse.BodyHandlers.discarding());
+		HttpResponse<Void> gzipResponse = this.client.send(compressed, HttpResponse.BodyHandlers.discarding());
+		HttpResponse<Void> rawResponse = this.client.send(raw, HttpResponse.BodyHandlers.discarding());
 
 		// Then the module travels compressed and still typed for streaming compilation
-		assertThat(response.headers().firstValue("content-encoding").orElse("")).isEqualTo("gzip");
-		assertThat(response.headers().firstValue("content-type").orElse("")).startsWith("application/wasm");
-		assertThat(response.headers().firstValue("vary").orElse("")).containsIgnoringCase("accept-encoding");
-		// gzip -9 lands well under half the ~16 MB raw module; a regression to on-the-fly
-		// level-1 gzip or to the raw file would push past this bound
-		assertThat(response.headers().firstValueAsLong("content-length").orElse(Long.MAX_VALUE)).isLessThan(8_000_000L);
+		assertThat(gzipResponse.headers().firstValue("content-encoding").orElse("")).isEqualTo("gzip");
+		assertThat(gzipResponse.headers().firstValue("content-type").orElse("")).startsWith("application/wasm");
+		assertThat(gzipResponse.headers().firstValue("vary").orElse("")).containsIgnoringCase("accept-encoding");
+		// gzip -9 lands well under half the raw module; a regression to on-the-fly
+		// level-1 gzip or to serving the raw file would push past this bound. The
+		// bound is measured against the raw bytes nginx actually serves, so the
+		// module may legitimately grow between releases without breaking the test.
+		long compressedLength = gzipResponse.headers().firstValueAsLong("content-length").orElse(Long.MAX_VALUE);
+		long rawLength = rawResponse.headers().firstValueAsLong("content-length").orElse(Long.MAX_VALUE);
+		assertThat(compressedLength).as("gzip size relative to the raw module").isLessThan(rawLength / 2);
 	}
 
 	@Test
