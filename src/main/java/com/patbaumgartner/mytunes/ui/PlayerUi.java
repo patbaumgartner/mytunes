@@ -138,8 +138,8 @@ public class PlayerUi {
 	private void wireAudio() {
 		this.audio.on("playing", (event) -> this.player.confirmPlaying());
 		this.audio.on("waiting", (event) -> this.player.nowPlaying(this.player.station().name()));
+		// A stalled stream can still resume. Only a media error ends the request.
 		this.audio.on("error", (event) -> this.player.fail("Stream unavailable"));
-		this.audio.on("stalled", (event) -> this.player.fail("Stream stalled"));
 	}
 
 	private void wireMediaSession() {

@@ -6,12 +6,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.ViewportSize;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -117,6 +119,41 @@ class MyTunesBrowserTests {
 			assertThat(scripts).hasSize(1);
 			assertThat(scripts.getFirst()).endsWith("/mytunes.js");
 		}
+	}
+
+	@Test
+	void recoversWhenASlowStationFinallyResponds() throws IOException {
+		try (BrowserContext context = newContext(1440, 900)) {
+			Page page = open(context, new ArrayList<>());
+			Route pending = connectToSlowStation(page);
+			page.dispatchEvent("audio", "stalled");
+			assertThat(page.getAttribute("#play-toggle", "aria-label")).isEqualTo("Pause");
+
+			pending.fulfill(new Route.FulfillOptions().setContentType("audio/mpeg")
+				.setPath(Path.of("src/main/web/audio/mytunes-signal.mp3")));
+			page.waitForFunction("() => document.querySelector('audio').currentTime > 0");
+		}
+	}
+
+	@Test
+	void switchesAwayFromAPendingStreamWithoutStoppingPlayback() throws IOException {
+		try (BrowserContext context = newContext(1440, 900)) {
+			Page page = open(context, new ArrayList<>());
+			connectToSlowStation(page);
+			page.keyboard().press("ArrowLeft");
+			page.waitForFunction("() => document.querySelector('audio').readyState >= 3");
+			assertThat(page.getAttribute("#play-toggle", "aria-label")).isEqualTo("Pause");
+			page.waitForFunction("() => document.querySelector('audio').currentTime > 0");
+		}
+	}
+
+	private Route connectToSlowStation(Page page) {
+		AtomicReference<Route> pending = new AtomicReference<>();
+		page.route("https://ice1.somafm.com/**", pending::set);
+		page.keyboard().press("ArrowRight");
+		page.click("#play-toggle");
+		page.waitForCondition(() -> pending.get() != null);
+		return pending.get();
 	}
 
 	@Test
