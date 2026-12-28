@@ -18,6 +18,8 @@ public final class AudioElement {
 
 	private final JSObject element;
 
+	private int playRequest;
+
 	public AudioElement(Dom dom) {
 		this.element = dom.create("audio");
 		Js.set(this.element, "preload", "none");
@@ -27,18 +29,26 @@ public final class AudioElement {
 	}
 
 	public void source(String url) {
+		this.playRequest++;
 		Js.set(this.element, "src", url);
 	}
 
 	public void play(Consumer<String> onFailure) {
+		int request = ++this.playRequest;
 		Object promise = Js.call(this.element, "play");
 		if (promise instanceof JSObject pending) {
-			Js.call(pending, "catch", (Consumer<JSObject>) error -> onFailure
-				.accept(error == null ? "playback blocked" : String.valueOf(Js.get(error, "message"))));
+			Js.call(pending, "catch", (Consumer<JSObject>) (error) -> {
+				// Switching stations or pausing rejects the previous play promise
+				// asynchronously.
+				if (request == this.playRequest) {
+					onFailure.accept(error == null ? "playback blocked" : Js.getString(error, "message"));
+				}
+			});
 		}
 	}
 
 	public void pause() {
+		this.playRequest++;
 		Js.call(this.element, "pause");
 	}
 
